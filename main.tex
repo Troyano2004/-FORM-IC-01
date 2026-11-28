@@ -1,0 +1,112 @@
+% FORM-IC-01: Investigación individual: arquitecturas distribuidas en la industria
+% Compilar: pdflatex main -> biber main -> pdflatex main -> pdflatex main
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{csquotes}
+\usepackage[hidelinks]{hyperref}
+\usepackage[style=ieee,backend=biber]{biblatex}
+\addbibresource{referencias.bib}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\apartado}[1]{\textbf{#1.}~}
+
+\begin{document}
+
+% ------------------------------------------------------------------
+% Carátula (no cuenta para la página del análisis)
+% ------------------------------------------------------------------
+\begin{titlepage}
+\centering
+{\large UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO\par}
+\vspace{0.3cm}
+{\large Facultad de Ciencias de la Computación y Diseño Digital\par}
+{\large Carrera de Ingeniería de Software\par}
+\vspace{2.5cm}
+{\Large\textbf{Aplicaciones Distribuidas}\par}
+\vspace{0.8cm}
+{\large FORM-IC-01. Investigación individual:\par}
+{\large arquitecturas distribuidas en la industria\par}
+\vspace{1cm}
+{\Large\textbf{Microservicios en Mercado Libre: la plataforma Fury}\par}
+\vfill
+\begin{tabular}{rl}
+\textbf{Estudiante:} & Bueno Troya Erwin Daniel \\
+\textbf{Curso:} & Séptimo nivel, paralelo B \\
+\textbf{Docente:} & Guerrero Ulloa Gleiston Cicerón \\
+\textbf{Semana:} & 5 (23 al 29 de noviembre de 2026) \\
+\textbf{Repositorio:} & \url{https://github.com/Troyano2004/-FORM-IC-01} \\
+\end{tabular}
+\vspace{1.5cm}
+
+Quevedo, 28 de noviembre de 2026
+\end{titlepage}
+
+% ------------------------------------------------------------------
+% Análisis (1 página)
+% ------------------------------------------------------------------
+\section*{Análisis del caso Mercado Libre}
+
+\apartado{Descripción del caso}
+Mercado Libre es una empresa latinoamericana de comercio electrónico y pagos. Sus unidades de negocio (marketplace, fintech, tiendas en línea y ERP, logística y publicidad) se desarrollan y operan sobre una sola plataforma interna llamada Fury, que la empresa creó en 2015 \cite{martins2024evolution}. Según el blog técnico de la propia empresa, hoy administran más de 30\,000 microservicios que corren en 100\,000 instancias en producción, y Fury la usan a diario más de 15\,000 ingenieros \cite{martins2024evolution}.
+
+\apartado{Por qué eligió microservicios y qué tenía antes}
+El marketplace salió en 1999 como un monolito. Corría en unos cientos de servidores físicos con una sola base de datos Oracle, y más de 200 desarrolladores trabajaban sobre el mismo repositorio \cite{martins2024evolution}. Se desplegaba una vez por semana, los congelamientos de código retrasaban las entregas a los equipos de calidad y era común que el cambio de un desarrollador rompiera la funcionalidad de otro. Hacia 2010 el auge de las aplicaciones móviles trajo la necesidad de exponer APIs, y escalar el monolito ya era muy difícil. Por eso decidieron pasar a microservicios sobre MeliCloud, una infraestructura como servicio propia \cite{martins2024evolution}. Velepucha y Flores comparan las ventajas y desventajas de las dos arquitecturas, y el caso calza con lo que describen del monolito cuando crece demasiado \cite{velepucha2023survey}.
+
+\apartado{Beneficios}
+Con MeliCloud llegaron a manejar 17\,500 instancias, más de 1\,200 pools de tráfico y despliegues de más de 1\,400 instancias por día \cite{martins2024evolution}. Con Fury el salto fue mayor. Hoy tienen más de 26\,000 repositorios, y cada versión pasa por un proceso de liberación con siete validaciones automáticas antes de llegar a producción \cite{martins2024evolution}. Cada equipo despliega su servicio sin esperar a los demás, que era justo lo que el monolito no permitía.
+
+\apartado{Desafíos y cómo los resolvió}
+La libertad que dio MeliCloud terminó en lo que la empresa llama ``libertad caótica'': cada equipo armaba su entorno a su manera, los entornos se desalineaban y operar se volvió apagar incendios \cite{martins2024evolution}. Fury lo resolvió con un stack estándar y contenedores. Como aprender toda esa infraestructura costaba mucho, agregaron una interfaz web y una CLI de autoservicio que generan la infraestructura de cada servicio. Para que un fallo no se propague entre aplicaciones críticas las separaron en ámbitos distintos, y para bajar el riesgo de cada despliegue usan estrategias como Blue Green, que permite volver atrás rápido. Los problemas que se detectaban tarde los atacaron con monitoreo, métricas, logs y alertas integrados (DataDog, New Relic y Opsgenie) \cite{martins2024evolution}. Waseem et al.\ encuestaron a 106 profesionales y encontraron lo mismo: la complejidad de los microservicios complica el diseño, el monitoreo y las pruebas \cite{waseem2021design}.
+
+\apartado{Aplicación al PFC}
+Nuestro sistema de gestión de la titulación es hoy un monolito en capas. El backend es Spring Boot con Java 17 (64 controladores y 80 servicios), el frontend es Angular y todo usa una sola base PostgreSQL. Estamos más o menos donde estaba Mercado Libre antes de 2010, aunque a una escala muchísimo menor, así que partirlo en microservicios me parece un error. Lo que sí tomaría es ordenar el código por dominio (expediente, anteproyecto, tutorías, complexivo, documentos) en vez de por capa técnica. Es la forma de descomponer más usada entre los profesionales que encuestaron Waseem et al.\ \cite{waseem2021design}, y deja cada módulo listo para separarse el día que haga falta, en línea con los principios de modularización que revisan Velepucha y Flores \cite{velepucha2023survey}. El primer candidato sería la generación y almacenamiento de documentos, porque es lo más pesado y ya depende de Azure Blob. También me interesa aislar lo crítico como hizo Mercado Libre: si falla un PDF o un correo no sale, la matrícula y las revisiones deberían seguir funcionando. El multicloud y la plataforma interna tipo Fury no los tomaría. Para un equipo pequeño y los usuarios de una sola universidad, ese costo de operación no se justifica.
+
+% ------------------------------------------------------------------
+% Referencias (no cuentan para la página)
+% ------------------------------------------------------------------
+\newpage
+\printbibliography[title={Referencias}]
+
+% ------------------------------------------------------------------
+% Evidencias de autoría
+% ------------------------------------------------------------------
+\newpage
+\section*{Anexo A. Captura de la fuente principal con anotaciones}
+Fuente: artículo de Juliano Marcos Martins en el blog Mercado Libre Tech, publicado el 22 de febrero de 2024 \cite{martins2024evolution}. Resalté la parte donde define para qué sirve Fury: crear, desplegar, gestionar y supervisar aplicaciones. Justo debajo está el párrafo con las cifras que uso en el análisis (más de 15\,000 ingenieros, 30\,000 microservicios y 100\,000 instancias en producción).
+
+\begin{center}
+\IfFileExists{capturas/fuente-subrayada.png}{%
+  \includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{capturas/fuente-subrayada.png}%
+}{%
+  \fbox{\parbox{0.9\textwidth}{\centering\vspace{3cm}\textcolor{red}{Falta la captura: guardar como capturas/fuente-subrayada.png}\vspace{3cm}}}%
+}
+\IfFileExists{capturas/fuente-subrayada-2.png}{%
+  \\[0.5cm]\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{capturas/fuente-subrayada-2.png}%
+}{}
+\end{center}
+
+\section*{Anexo B. Ejemplo de primera mano: el SGA de la UTEQ}
+Uso el SGA de la UTEQ cada semana y ahí veo la misma idea de dividir un sistema por dominio. Matrícula, calificaciones, aulas virtuales y foros funcionan como módulos aparte, cada uno con su propia sección y su propio flujo. Desde fuera no puedo saber si por dentro son microservicios o un monolito modular. Lo que sí se nota es la separación por áreas del negocio, que es lo que Mercado Libre llevó al extremo con Fury.
+
+\newpage
+\section*{Declaración de uso de IA}
+Usé Claude (Anthropic) como apoyo para localizar las fuentes de este trabajo. Le pedí casos de empresas con microservicios que tuvieran documentación oficial y que no hubieran elegido mis compañeros, y después le pedí artículos académicos de 2021 en adelante con DOI. Cada DOI lo abrí y lo comparé con Crossref (autores, año, título, revista, volumen y páginas) antes de ponerlo en el .bib. Las cifras del caso las revisé directamente en el artículo de Martins, que es el que aparece en la captura del Anexo A.
+
+También lo usé para armar el documento en LaTeX y para una primera versión de la redacción, que después revisé y ajusté. La elección del caso, la descripción de nuestro PFC y el ejemplo del SGA salen de mi propio proyecto y de mi experiencia.
+
+Ejemplo de prompt que usé para buscar las fuentes:
+
+\begin{quote}\small\ttfamily
+Necesito un caso real de una empresa que use microservicios en producción, documentado en su blog técnico oficial o en una charla publicada. Ya están tomados Uber, Airbnb, Netflix, Amazon, Spotify, Shopify, Zalando, DoorDash, Wix, Nubank, PagerDuty, Khan Academy y Valorant. Dame opciones con cifras de escala y cuenta qué arquitectura tenían antes. Aparte, busca 2 artículos académicos de 2021 a 2026 sobre migración o diseño de microservicios que tengan DOI, y verifica en Crossref los autores, año, revista, volumen y páginas.
+\end{quote}
+
+\end{document}
